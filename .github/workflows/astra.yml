@@ -88,7 +88,7 @@ jobs:
           printf '%s\n' "$BUILDINFO" > BUILDINFO.txt
           printf '%s\n' "$CHECKSUMS" > SHA256SUMS
           sha256sum -c SHA256SUMS
-      - name: Test first login, restart, drives and WSLg on both images
+      - name: Test WSL 1 and WSL 2 on both images, including WSLg on WSL 2
         env:
           V17: ${{ needs.build.outputs.v17 }}
           V18: ${{ needs.build.outputs.v18 }}
@@ -133,25 +133,28 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
           cat > notes.md <<EOF
-          Образы Astra Linux для WSL 2 на Windows x86-64.
+          Install Astra Linux on x86-64 Windows with WSL 2.
 
-          | Astra Linux | Предыдущий выпуск | Этот выпуск |
+          | Astra Linux | Previous version | New version |
           | --- | --- | --- |
           | 1.7 | $PREVIOUS17 | $V17 |
           | 1.8 | $PREVIOUS18 | $V18 |
 
-          Скачайте один файл .wsl и выполните соответствующую команду в PowerShell.
+          Download one .wsl file and compare its SHA-256 hash with SHA256SUMS.
+          Run the matching command in PowerShell from your download folder.
 
           ~~~powershell
           wsl --install --from-file .\AstraSE17-$V17-amd64.wsl --version 2
-          # или
+          # or
           wsl --install --from-file .\AstraSE18-$V18-amd64.wsl --version 2
           ~~~
 
-          При первом запуске задайте имя и пароль. Установка нового образа не обновляет существующий дистрибутив.
+          Choose a username and password on first launch. Installing an image does not upgrade an existing distribution.
 
-          [Проверка в WSL 2]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · Контрольные суммы в SHA256SUMS · Состав образов в BUILDINFO.txt
+          [WSL 1, WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
+
+          See BUILDINFO.txt for the source commit, base image digests and package versions.
           EOF
           gh release create "$TAG" *.wsl BUILDINFO.txt SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --latest --title "Astra Linux $V17 и $V18 для WSL 2 · $TAG" \
+            --target "$GITHUB_SHA" --latest --title "Astra Linux $V17 and $V18 for WSL 2 · $TAG" \
             --notes-file notes.md
