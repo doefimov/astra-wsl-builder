@@ -10,15 +10,27 @@ export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 rm -f /etc/dpkg/dpkg.cfg.d/docker-apt-speedup /etc/dpkg/dpkg.cfg.d/docker
 apt-get -o Acquire::Retries=2 update
 
-# Restore only packages with man pages or translations, at their installed versions.
-dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
-    awk -F': ' '$1 !~ / / { print $1 }' | sort -u |
-    xargs -r dpkg-query -W -f='${binary:Package}=${Version}\n' |
-    xargs -r apt-get -o Acquire::Retries=2 install -y --no-install-recommends --reinstall
+# Prefer UBI versions for stripped manuals and translations. If a version
+# disappeared, let APT select a replacement from the configured repositories.
+packages=$(dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
+    awk -F': ' '$1 !~ / / { print $1 }' | sort -u)
+available=$(xargs -r apt-cache madison <<< "$packages" | awk '$NF == "Packages" {print $1 "=" $3}')
+test -n "$available"
+xargs -r dpkg-query -W -f='${binary:Package} ${Version}\n' <<< "$packages" |
+    while read -r name version; do
+        if grep -Fxq "${name%%:*}=$version" <<< "$available"; then
+            echo "$name=$version"
+        else
+            echo "UBI package $name=$version unavailable, requesting APT candidate" >&2
+            echo "$name"
+        fi
+    done |
+    xargs -r apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove --reinstall
 
-apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
+apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove \
     bash bash-completion sudo passwd ca-certificates locales tzdata \
     less man-db nano procps iproute2 udev iputils-ping curl
+apt-get check
 
 sed -i -E 's/^# ((en_US|ru_RU)\.UTF-8 UTF-8)$/\1/' /etc/locale.gen
 locale-gen
