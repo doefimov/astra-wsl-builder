@@ -33,9 +33,9 @@ COPY astra${VERSION}/rootfs/ /
 COPY astra${VERSION}/astra${VERSION}.ico /usr/lib/wsl/astra.ico
 
 RUN rm -f /etc/apt/apt.conf.d/docker-clean && \
-    chmod 0755 /etc/oobe.sh && \
+    chmod 0755 /usr/lib/wsl/oobe.sh && \
     chmod 0644 /etc/wsl.conf /etc/wsl-distribution.conf && \
-    chown root:root /etc/oobe.sh /etc/wsl.conf /etc/wsl-distribution.conf && \
+    chown root:root /usr/lib/wsl/oobe.sh /etc/wsl.conf /etc/wsl-distribution.conf && \
     chmod 0644 /usr/lib/wsl/astra.ico && \
     chown root:root /usr/lib/wsl/astra.ico && \
     usermod -s /bin/bash root

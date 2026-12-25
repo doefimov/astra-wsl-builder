@@ -21,6 +21,7 @@ function Test-AstraImage([string]$distro, [string]$version) {
         $restart
         if ($restart -match 'Unknown device') { throw "Drive warning on restart of $name" }
         if (-not ($restart -match '^wsltest$')) { throw "Wrong user after restarting $name" }
+        wsl.exe -d $name --exec grep -vx systemd /proc/1/comm
         $uid = wsl.exe -d $name --exec id -u
         if ($uid -ne '1000') { throw "Expected UID 1000 in $name, got $uid" }
         $homeInfo = wsl.exe -d $name --exec sh -c 'test -d "$HOME" && stat -c %u:%a "$HOME"'

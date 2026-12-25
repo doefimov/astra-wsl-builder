@@ -53,7 +53,7 @@ The build writes `.wsl` images to `dist/`.
 
 ## Tests and releases
 
-[GitHub Actions](.github/workflows/astra.yml) checks for UBI updates daily and builds both images when either series changes. The [Windows test](.github/test-wsl.ps1) checks WSL 2 installation, first login, restart, home directory permissions, Windows drive access, DNS, `sudo` and an X11 window through WSLg.
+[GitHub Actions](.github/workflows/astra.yml) checks for UBI updates daily and builds both images when either series changes. Both images pass through [Microsoft’s WSL validator](https://github.com/microsoft/WSL/blob/master/distributions/validate-modern.py) before upload. The [Windows test](.github/test-wsl.ps1) checks WSL 2 installation, first login, restart, home directory permissions, Windows drive access, DNS, `sudo` and an X11 window through WSLg.
 
 Each release includes the tested images, `SHA256SUMS` and `BUILDINFO.txt` with the commit, UBI digests and package versions.
 

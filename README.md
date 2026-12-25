@@ -53,7 +53,7 @@ make clean                    # удалить dist/
 
 ## Проверки и выпуски
 
-[GitHub Actions](.github/workflows/astra.yml) ежедневно проверяет версии UBI и пересобирает оба образа, если вышло обновление. [Тест на Windows](.github/test-wsl.ps1) проверяет установку в WSL 2, первый вход и перезапуск, права на домашний каталог, доступ к диску C, DNS, `sudo` и запуск окна X11 через WSLg.
+[GitHub Actions](.github/workflows/astra.yml) ежедневно проверяет версии UBI и пересобирает оба образа, если вышло обновление. Перед загрузкой [валидатор Microsoft](https://github.com/microsoft/WSL/blob/master/distributions/validate-modern.py) проверяет оба архива. [Тест на Windows](.github/test-wsl.ps1) проверяет установку в WSL 2, первый вход и перезапуск, права на домашний каталог, доступ к диску C, DNS, `sudo` и запуск окна X11 через WSLg.
 
 В выпуск входят проверенные образы, `SHA256SUMS` и `BUILDINFO.txt` с коммитом, дайджестами UBI и версиями пакетов.
 
