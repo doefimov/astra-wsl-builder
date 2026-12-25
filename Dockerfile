@@ -50,3 +50,4 @@ RUN if [ -f /usr/lib/wsl/mount.sh ]; then \
 # WSL generates the network configuration on startup.
 FROM scratch
 COPY --from=rootfs --exclude=etc/resolv.conf --exclude=etc/hosts --exclude=etc/hostname / /
+COPY --chmod=0644 LICENSE NOTICE /usr/share/doc/astra-wsl-builder/

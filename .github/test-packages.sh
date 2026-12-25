@@ -9,6 +9,8 @@ if [[ $flags == *unsafe-io* ]]; then
     exit 1
 fi
 test ! -e /usr/sbin/policy-rc.d
+test -s /usr/share/doc/astra-wsl-builder/LICENSE
+test -s /usr/share/doc/astra-wsl-builder/NOTICE
 man -w sudo nano
 locale -a | grep -Fx en_US.utf8
 locale -a | grep -Fx ru_RU.utf8
