@@ -88,7 +88,7 @@ jobs:
           printf '%s\n' "$BUILDINFO" > BUILDINFO.txt
           printf '%s\n' "$CHECKSUMS" > SHA256SUMS
           sha256sum -c SHA256SUMS
-      - name: Test WSL 1 and WSL 2 on both images, including WSLg on WSL 2
+      - name: Test both images in WSL 2 with WSLg
         env:
           V17: ${{ needs.build.outputs.v17 }}
           V18: ${{ needs.build.outputs.v18 }}
@@ -151,7 +151,7 @@ jobs:
 
           Choose a username and password on first launch. Installing an image does not upgrade an existing distribution.
 
-          [WSL 1, WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
+          [WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
 
           See BUILDINFO.txt for the source commit, base image digests and package versions.
           EOF

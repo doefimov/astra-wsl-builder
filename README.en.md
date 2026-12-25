@@ -27,11 +27,7 @@ On first launch, choose a username and enter your password twice. Setup instruct
 
 You can install both versions side by side. Installing a new image leaves existing distributions unchanged.
 
-### WSL 1
-
-You can install the same file with `--version 1` if the [WSL 1 component](https://learn.microsoft.com/windows/wsl/basic-commands#install) is enabled in Windows. We test shell access, Windows drive access, DNS and `sudo`.
-
-**We recommend WSL 2 for Astra Linux 1.8.** WSL 1 lacks the `statx` system call. On Astra Linux 1.8.7 this breaks `stat` and may affect `ls -l`. [WSL 1](https://learn.microsoft.com/windows/wsl/compare-versions) also lacks WSLg and systemd. These images leave systemd disabled by default on WSL 2.
+Run `wsl --list --verbose` in PowerShell to verify the installation. The `VERSION` column should show `2` for Astra Linux. Both images have systemd disabled by default.
 
 ## Graphical applications (WSLg)
 
@@ -63,7 +59,7 @@ Local builds produce uncompressed files in `dist/`, for example `dist/AstraSE18-
 
 On the default branch, [GitHub Actions](.github/workflows/astra.yml) checks stable tags matching `1.7.N` and `1.8.N` against the latest release daily at 05:37 UTC. It skips `latest`, `uu` and `mg` variants. An update to either series triggers a build of both. The check fails on a downgrade.
 
-The [Windows test](.github/test-wsl.ps1) installs both images in WSL 1 and WSL 2 and checks account creation, sign-in after restart, Windows drive access, DNS and `sudo`. On WSL 2 it also opens and captures an X11 window through WSLg. The test tools stay out of the images. Each release includes those exact files, their checksums and a `BUILDINFO.txt` listing the commit, UBI digests and package versions.
+The [Windows test](.github/test-wsl.ps1) installs both images in WSL 2 and checks account creation, home directory permissions, sign-in after restart, Windows drive access, DNS and `sudo`. It also opens and captures an X11 window through WSLg. The test tools stay out of the images. Each release includes those exact files, their checksums and a `BUILDINFO.txt` listing the commit, UBI digests and package versions.
 
 - Tags use `wsl-YYYY.MM.DD.N`, with the UTC date and a daily revision number.
 - Pushes to `ci/**` run checks without creating a release. Each `.wsl` is available separately under **Artifacts** on the workflow run page for three days. Set the repository variable `DISTRIBUTE_IMAGES=true` to transfer images to Windows and allow releases from `master`.
