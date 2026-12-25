@@ -8,7 +8,7 @@ fetch() {
 
 latest() {
     local minor=$1 repo="astra/ubi1$1" token
-    token=$(fetch "$registry/artifactory/api/docker/library/v2/token?service=registry.astralinux.ru&scope=repository:$repo:pull" | jq -er .token)
+    token=$(fetch "$registry/artifactory/api/docker/library/v2/token?service=registry.astralinux.ru&scope=repository:$repo:pull" | jq -er .token) || return 1
     fetch -H "Authorization: Bearer $token" "$registry/v2/library/$repo/tags/list" |
         jq -er --arg minor "$minor" '
             [.tags[] | select(test("^1[.]" + $minor + "[.](0|[1-9][0-9]*)$"))]
@@ -17,6 +17,12 @@ latest() {
 
 v17=$(latest 7)
 v18=$(latest 8)
+
+# Local builds use the same registry selection without requiring a GitHub account.
+if [[ ${1:-} == --build ]]; then
+    exec "${2:-make}" all ASTRA17="$v17" ASTRA18="$v18"
+fi
+
 release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
 
 changed=false

@@ -11,29 +11,41 @@ curl() {
         *) return 1 ;;
     esac
 }
-date() { echo wsl-2026.12.25; }
+date() { echo wsl-2000.01.02; }
 gh() {
     printf '{"tag_name":"%s","assets":[{"name":"AstraSE17-1.7.%s%s"},{"name":"AstraSE18-1.8.7%s"},{"name":"SHA256SUMS"}]}\n' \
         "$tag" "$patch17" "$suffix" "$suffix"
 }
 export -f curl gh date
 
+# Check the local build arguments without starting Docker.
+bash .github/versions.sh --build echo | grep -Fx 'all ASTRA17=1.7.10 ASTRA18=1.8.7'
+
 export tag=v1.0.0 suffix=.zip
 result=$(patch17=9 bash .github/versions.sh)
 grep -Fx previous17=1.7.9 <<< "$result"
 grep -Fx v17=1.7.10 <<< "$result"
 grep -Fx changed=true <<< "$result"
-grep -Fx tag=wsl-2026.12.25.1 <<< "$result"
+grep -Fx tag=wsl-2000.01.02.1 <<< "$result"
 
-export tag=wsl-2026.12.25.1 suffix=-amd64.wsl
+export tag=wsl-2000.01.02.1 suffix=-amd64.wsl
 result=$(patch17=10 bash .github/versions.sh)
 grep -Fx changed=false <<< "$result"
-grep -Fx tag=wsl-2026.12.25.2 <<< "$result"
-if patch17=11 bash .github/versions.sh; then
+grep -Fx tag=wsl-2000.01.02.2 <<< "$result"
+if result=$(patch17=11 bash .github/versions.sh 2>&1); then
     echo "Expected downgrade to fail" >&2
     exit 1
 fi
+grep -Fq 'Refusing downgrade' <<< "$result"
 
-export tag=wsl-2026.12.24.12
+export tag=wsl-2000.01.01.12
 result=$(patch17=10 bash .github/versions.sh)
-grep -Fx tag=wsl-2026.12.25.1 <<< "$result"
+grep -Fx tag=wsl-2000.01.02.1 <<< "$result"
+
+# Never start a build with a missing registry response.
+curl() { return 22; }
+export -f curl
+if bash .github/versions.sh --build echo; then
+    echo "Expected registry failure to stop the build" >&2
+    exit 1
+fi

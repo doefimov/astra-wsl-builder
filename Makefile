@@ -12,9 +12,12 @@ else
     MKDIR = mkdir -p
 endif
 
-.PHONY: all build18 build17 clean
+.PHONY: all latest build18 build17 clean
 
 all: build18 build17
+
+latest:
+	bash .github/versions.sh --build "$(MAKE)"
 
 build17 build18: build%:
 	$(MKDIR) $(DIST_DIR)

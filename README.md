@@ -8,7 +8,7 @@
 
 1. Откройте [последний выпуск](https://github.com/doefimov/astra-wsl-builder/releases/latest) и скачайте **один** файл `.wsl`. Для старого выпуска `v1.0.0` сначала распакуйте ZIP.
 2. Если в выпуске есть `SHA256SUMS`, выполните в PowerShell `Get-FileHash .\имя-файла.wsl` и сравните SHA-256 со строкой своего файла. При несовпадении остановитесь.
-3. Из папки загрузки выполните команду для выбранной версии. Подставьте имя скачанного файла.
+3. Дважды щёлкните по файлу `.wsl`. Для установки через PowerShell откройте папку загрузки и подставьте имя скачанного файла в команду ниже.
 
 ```powershell
 wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
@@ -23,12 +23,15 @@ wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
 
 Обе версии можно установить одновременно. Установка нового образа не обновляет существующий дистрибутив.
 
+В Astra Linux 1.8 при старте возможно предупреждение `Unknown device` о диске Windows. Проверьте доступ командой `wsl -d AstraSE18 -- ls /mnt/c`.
+
 ## Сборка из исходников
 
-Нужны GNU Make и Docker с Buildx, поддержкой Linux/amd64 и [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). Из корня репозитория выполните нужную команду.
+Нужны GNU Make и Docker с Buildx, поддержкой Linux/amd64 и [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). Для автоматического выбора версий также нужны Bash, curl и jq. Из корня репозитория выполните нужную команду.
 
 ```bash
-make all                       # обе версии из Makefile
+make latest                    # последние стабильные версии 1.7 и 1.8
+make all                       # фиксированные версии из Makefile
 make build17 ASTRA17=1.7.11    # только 1.7
 make build18 ASTRA18=1.8.7     # только 1.8
 make clean                     # удалить каталог dist/
@@ -46,3 +49,11 @@ make clean                     # удалить каталог dist/
 - Ветки `ci/**` запускают проверку без публикации. Переменная репозитория `DISTRIBUTE_IMAGES=true` включает передачу файлов в Windows и открывает возможность выпуска из `master`.
 - Ручной запуск с `publish` из `master` позволяет выпустить исправление для тех же версий Astra. Без этого параметра ручной запуск только проверяет сборки.
 - Тест выбора версий можно запустить локально командой `bash .github/test-versions.sh`. Нужны Bash и jq.
+
+Проверить происхождение файла из автоматического выпуска можно через [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify).
+
+```powershell
+gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
+```
+
+[Защита опубликованных файлов от изменений](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) включается отдельно в настройках репозитория.
