@@ -81,6 +81,4 @@ gh attestation verify .\filename.wsl --repo doefimov/astra-wsl-builder
 
 ## License
 
-The builder’s code and documentation are licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
-
-Astra Linux, third-party packages, and distribution icons remain subject to their respective terms.
+The builder’s code is licensed under the [Apache License 2.0](LICENSE). This license does not cover the Astra Linux images.
