@@ -43,13 +43,18 @@ xmessage "Hello from Astra Linux"
 
 Нужны GNU Make и Docker Buildx с поддержкой `linux/amd64` и [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). Для `make latest` также нужны Bash, curl и jq.
 
+`make latest` собирает последние стабильные версии Astra Linux 1.7 и 1.8.
+
 ```bash
-make latest                   # последние стабильные версии 1.7 и 1.8
-make all                      # версии из Makefile
-make build17                  # только 1.7
-make build18                  # только 1.8
-make clean                    # удалить dist/
+make latest
 ```
+
+| Команда | Действие |
+| --- | --- |
+| `make all` | Собрать обе версии из Makefile |
+| `make build17` | Собрать только 1.7 |
+| `make build18` | Собрать только 1.8 |
+| `make clean` | Удалить каталог `dist/` |
 
 Версии из Makefile можно переопределить переменными `ASTRA17` и `ASTRA18`. Готовые образы `.wsl` находятся в `dist/`.
 
@@ -72,7 +77,7 @@ gh attestation verify .\имя-файла.wsl --repo doefimov/astra-wsl-builder
 <summary>Настройка автоматических выпусков</summary>
 
 - `DISTRIBUTE_IMAGES=true` в переменных репозитория разрешает загрузку образов для тестов в Windows и публикацию из `master`.
-- Ветки `ci/**` запускают тесты без публикации. Образы хранятся в **Artifacts** три дня.
+- Для каждого PR в `master` CI собирает и тестирует оба образа в WSL 2 без публикации релиза. Образы хранятся в **Artifacts** три дня.
 - По расписанию учитываются только теги `1.7.N` и `1.8.N`. При откате версии проверка завершается ошибкой. Локальный тест — `bash .github/test-versions.sh`.
 - Для выпуска исправлений без обновления UBI запустите сборку из `master` с параметром `publish`. Без него ручной запуск только проверяет сборки.
 - Тег `wsl-ГГГГ.ММ.ДД.N` содержит дату UTC и номер выпуска за день.

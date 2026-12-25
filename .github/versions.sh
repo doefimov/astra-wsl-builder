@@ -23,26 +23,32 @@ if [[ ${1:-} == --build ]]; then
     exec "${2:-make}" all ASTRA17="$v17" ASTRA18="$v18"
 fi
 
-release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
-
-changed=false
-for version in "$v17" "$v18"; do
-    minor=${version:2:1}
-    patch=$(jq -er --arg m "$minor" '
-        [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)-amd64[.]wsl$").patch]
-        | if length == 1 then .[0] | tonumber else error("Expected one amd64 .wsl image for 1." + $m) end
-    ' <<< "$release")
-    if (( ${version##*.} < patch )); then
-        echo "Refusing downgrade from 1.$minor.$patch to $version" >&2
-        exit 1
-    fi
-    if (( ${version##*.} > patch )); then changed=true; fi
-done
+if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest"); then
+    previous=$(jq -er .tag_name <<< "$release")
+    changed=false
+    for version in "$v17" "$v18"; do
+        minor=${version:2:1}
+        patch=$(jq -er --arg m "$minor" '
+            [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)-amd64[.]wsl$").patch]
+            | if length == 1 then .[0] | tonumber else error("Expected one amd64 .wsl image for 1." + $m) end
+        ' <<< "$release")
+        if (( ${version##*.} < patch )); then
+            echo "Refusing downgrade from 1.$minor.$patch to $version" >&2
+            exit 1
+        fi
+        if (( ${version##*.} > patch )); then changed=true; fi
+    done
+else
+    # A missing latest release is safe only in a repository with no releases.
+    jq -e '.status == "404"' <<< "$release" >/dev/null
+    gh api "repos/$GITHUB_REPOSITORY/releases" | jq -e '. == []' >/dev/null
+    previous=
+    changed=true
+fi
 
 echo "v17=$v17"
 echo "v18=$v18"
 day=$(date -u +wsl-%Y.%m.%d)
-previous=$(jq -er .tag_name <<< "$release")
 # Include tags left behind by deleted releases, even when the latest release is older.
 revision=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$day." --paginate |
     jq -ser --arg prefix "$day." --arg previous "$previous" '

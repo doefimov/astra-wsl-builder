@@ -1,8 +1,8 @@
 name: Astra WSL
 
 on:
-  push:
-    branches: ['ci/**']
+  pull_request:
+    branches: [master]
   schedule:
     - cron: '37 5 * * *'
   workflow_dispatch:
@@ -12,7 +12,9 @@ on:
         description: Publish from master even if the Astra versions have not changed
         default: false
 
-concurrency: astra-wsl-${{ github.ref }}
+concurrency:
+  group: astra-wsl-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -66,8 +68,7 @@ jobs:
             echo "Validating $image"
             python wsl-validator/distributions/validate-modern.py --tar "$image"
           done
-      - id: upload17
-        name: Upload Astra Linux 1.7
+      - name: Upload Astra Linux 1.7
         if: steps.validate.outcome == 'success' && vars.DISTRIBUTE_IMAGES == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -87,18 +88,23 @@ jobs:
 
   wsl:
     needs: build
-    if: needs.build.outputs.uploaded == 'success'
+    if: github.event_name == 'pull_request' || needs.build.outputs.uploaded == 'success'
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Require uploaded images for Windows tests
+        if: needs.build.outputs.uploaded != 'success'
+        run: throw 'Set DISTRIBUTE_IMAGES=true to run required WSL tests.'
+      - &download-images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: AstraSE*-amd64.wsl
           merge-multiple: true
-      - name: Check image hashes
+      - &verify-images
+        name: Check image hashes
         shell: bash
         env:
           CHECKSUMS: ${{ needs.build.outputs.checksums }}
@@ -125,19 +131,8 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: AstraSE*-amd64.wsl
-          merge-multiple: true
-      - name: Check image hashes
-        shell: bash
-        env:
-          CHECKSUMS: ${{ needs.build.outputs.checksums }}
-          BUILDINFO: ${{ needs.build.outputs.buildinfo }}
-        run: |
-          printf '%s\n' "$BUILDINFO" > BUILDINFO.txt
-          printf '%s\n' "$CHECKSUMS" > SHA256SUMS
-          sha256sum -c SHA256SUMS
+      - *download-images
+      - *verify-images
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: 'AstraSE*.wsl'

@@ -9,6 +9,7 @@ if [[ $flags == *unsafe-io* ]]; then
     exit 1
 fi
 test ! -e /usr/sbin/policy-rc.d
+test ! -e /usr/lib/wsl/mount.sh
 for file in /usr/share/doc/astra-wsl-builder/{LICENSE,NOTICE}; do
     [[ -s $file && -r $file ]]
 done
