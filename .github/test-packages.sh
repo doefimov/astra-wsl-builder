@@ -9,7 +9,6 @@ if [[ $flags == *unsafe-io* ]]; then
     exit 1
 fi
 test ! -e /usr/sbin/policy-rc.d
-man -w bash ls apt
+man -w sudo nano
 locale -a | grep -Fx en_US.utf8
 locale -a | grep -Fx ru_RU.utf8
-test -s /usr/share/locale/ru/LC_MESSAGES/coreutils.mo

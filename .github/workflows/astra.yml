@@ -35,7 +35,6 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/test-versions.sh
-      - run: bash .github/test-package-versions.sh
       - id: tags
         name: Check stable Astra UBI tags
         env:

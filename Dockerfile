@@ -1,24 +1,14 @@
 ARG BASE_IMAGE=registry.astralinux.ru/library/astra/ubi18:1.8
 FROM ${BASE_IMAGE} AS rootfs
 
-RUN --mount=type=bind,source=build/select-packages.awk,target=/tmp/select-packages.awk <<'EOF'
+RUN <<'EOF'
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 
-# Restore safe dpkg writes and allow man pages and translations in WSL.
+# Restore safe dpkg writes and let future installs include manuals and translations.
 rm -f /etc/dpkg/dpkg.cfg.d/docker-apt-speedup /etc/dpkg/dpkg.cfg.d/docker
 apt-get -o Acquire::Retries=2 update
-
-# Removing the exclusions only affects future installs. Reinstall the packages
-# whose man pages or translations UBI omitted, keeping their versions when available.
-packages=$(dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
-    awk -F': ' '$1 !~ / / { print $1 }' | sort -u)
-xargs -r apt-cache madison <<< "$packages" > /tmp/apt-versions
-xargs -r dpkg-query -W -f='${binary:Package} ${Version}\n' <<< "$packages" |
-    awk -f /tmp/select-packages.awk /tmp/apt-versions - |
-    xargs -r apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove --reinstall
-rm /tmp/apt-versions
 
 apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove \
     bash bash-completion sudo passwd ca-certificates locales tzdata \
