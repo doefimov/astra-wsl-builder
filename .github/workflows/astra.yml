@@ -1,0 +1,183 @@
+name: Astra WSL
+
+on:
+  push:
+    branches: ['ci/**']
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish from master even if the Astra versions have not changed
+        default: false
+
+concurrency: astra-wsl-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      v17: ${{ steps.tags.outputs.v17 }}
+      v18: ${{ steps.tags.outputs.v18 }}
+      previous17: ${{ steps.tags.outputs.previous17 }}
+      previous18: ${{ steps.tags.outputs.previous18 }}
+      tag: ${{ steps.tags.outputs.tag }}
+      uploaded: ${{ steps.upload18.outcome }}
+      checksums: ${{ steps.package.outputs.checksums }}
+      buildinfo: ${{ steps.package.outputs.buildinfo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/test-versions.sh
+      - id: tags
+        name: Check stable Astra UBI tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/versions.sh | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+      - id: package
+        if: github.event_name != 'schedule' || steps.tags.outputs.changed == 'true'
+        env:
+          ASTRA17: ${{ steps.tags.outputs.v17 }}
+          ASTRA18: ${{ steps.tags.outputs.v18 }}
+        run: bash .github/package.sh
+      - name: Fetch Microsoft's WSL validator
+        if: steps.package.outcome == 'success'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: microsoft/WSL
+          ref: 0629695b0169b6148a5c7213688db8305aadbc83
+          sparse-checkout: distributions
+          path: wsl-validator
+          persist-credentials: false
+      - id: validate
+        name: Validate both images with validate-modern.py
+        if: steps.package.outcome == 'success'
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/validator"
+          source "$RUNNER_TEMP/validator/bin/activate"
+          python -m pip install -r wsl-validator/distributions/requirements.txt
+          for image in dist/release/*.wsl; do
+            echo "Validating $image"
+            python wsl-validator/distributions/validate-modern.py --tar "$image"
+          done
+      - id: upload17
+        name: Upload Astra Linux 1.7
+        if: steps.validate.outcome == 'success' && vars.DISTRIBUTE_IMAGES == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/release/AstraSE17-${{ steps.tags.outputs.v17 }}-amd64.wsl
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - id: upload18
+        name: Upload Astra Linux 1.8
+        if: steps.validate.outcome == 'success' && vars.DISTRIBUTE_IMAGES == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/release/AstraSE18-${{ steps.tags.outputs.v18 }}-amd64.wsl
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+
+  wsl:
+    needs: build
+    if: needs.build.outputs.uploaded == 'success'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: AstraSE*-amd64.wsl
+          merge-multiple: true
+      - name: Check image hashes
+        shell: bash
+        env:
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+          BUILDINFO: ${{ needs.build.outputs.buildinfo }}
+        run: |
+          printf '%s\n' "$BUILDINFO" > BUILDINFO.txt
+          printf '%s\n' "$CHECKSUMS" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Test both images in WSL 2 with WSLg
+        env:
+          V17: ${{ needs.build.outputs.v17 }}
+          V18: ${{ needs.build.outputs.v18 }}
+        run: ./.github/test-wsl.ps1
+
+  release:
+    needs: [build, wsl]
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: AstraSE*-amd64.wsl
+          merge-multiple: true
+      - name: Check image hashes
+        shell: bash
+        env:
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+          BUILDINFO: ${{ needs.build.outputs.buildinfo }}
+        run: |
+          printf '%s\n' "$BUILDINFO" > BUILDINFO.txt
+          printf '%s\n' "$CHECKSUMS" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'AstraSE*.wsl'
+      - name: Publish tested WSL images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          PREVIOUS17: ${{ needs.build.outputs.previous17 }}
+          PREVIOUS18: ${{ needs.build.outputs.previous18 }}
+          V17: ${{ needs.build.outputs.v17 }}
+          V18: ${{ needs.build.outputs.v18 }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          cat > notes.md <<EOF
+          Requires WSL 2 on x86-64 Windows.
+
+          | Astra Linux | Previous version | New version |
+          | --- | --- | --- |
+          | 1.7 | $PREVIOUS17 | $V17 |
+          | 1.8 | $PREVIOUS18 | $V18 |
+
+          Download the .wsl image for your Astra Linux version and verify its hash against SHA256SUMS.
+          Double-click the image or run the matching PowerShell command.
+
+          ~~~powershell
+          wsl --install --from-file .\AstraSE17-$V17-amd64.wsl --version 2
+          # or
+          wsl --install --from-file .\AstraSE18-$V18-amd64.wsl --version 2
+          ~~~
+
+          Installing an image does not upgrade an existing distribution.
+
+          [WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
+
+          See BUILDINFO.txt for the source commit, base image digests and package versions.
+          EOF
+          # Fail if someone claimed the tag while the images were being tested.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          gh release create "$TAG" *.wsl BUILDINFO.txt SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --title "Astra Linux $V17 and $V18 for WSL 2 · $TAG" \
+            --notes-file notes.md
