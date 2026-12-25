@@ -157,5 +157,5 @@ jobs:
           # Fail if someone claimed the tag while the images were being tested.
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
           gh release create "$TAG" *.wsl BUILDINFO.txt --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --latest --title "Astra Linux $V17 and $V18 for WSL 2" \
+            --verify-tag --latest --title "Astra $V17 / $V18" \
             --notes-file notes.md
