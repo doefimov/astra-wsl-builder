@@ -25,7 +25,8 @@ function Test-AstraImage([string]$version, [int]$wslVersion) {
         if (-not ($restart -match '^wsltest$')) { throw "Wrong user after restarting $name" }
         $uid = wsl.exe -d $name --exec id -u
         if ($uid -ne '1000') { throw "Expected UID 1000 in $name, got $uid" }
-        $homeInfo = wsl.exe -d $name --exec sh -c 'stat -c %u:%a "$HOME"'
+        # Astra 1.8's stat requires statx, which WSL 1 lacks.
+        $homeInfo = wsl.exe -d $name --exec sh -c 'find "$HOME" -maxdepth 0 -type d -printf "%U:%m"'
         if ($homeInfo -ne "${uid}:700") { throw "Unexpected home owner or mode in $name ($homeInfo)" }
         wsl.exe -d $name --exec test -r /mnt/c/Windows/System32/cmd.exe
         wsl.exe -d $name --exec getent ahostsv4 github.com

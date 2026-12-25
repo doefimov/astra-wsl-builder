@@ -29,7 +29,9 @@ wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
 
 ### WSL 1
 
-Для работы в терминале можно установить тот же файл с `--version 1`, если в Windows включён [компонент WSL 1](https://learn.microsoft.com/windows/wsl/basic-commands#install). Рекомендуем WSL 2 для графических приложений и полной совместимости системных вызовов Linux. В [WSL 1](https://learn.microsoft.com/windows/wsl/compare-versions) нет WSLg и поддержки systemd. В образах systemd по умолчанию выключен и для WSL 2.
+Тот же файл можно установить с `--version 1`, если в Windows включён [компонент WSL 1](https://learn.microsoft.com/windows/wsl/basic-commands#install). Проверяем вход в терминал, доступ к диску C, DNS и `sudo`.
+
+**Для Astra Linux 1.8 рекомендуем WSL 2.** В WSL 1 отсутствует системный вызов `statx`. В Astra Linux 1.8.7 из-за этого команда `stat` завершается с ошибкой, возможны проблемы и с `ls -l`. [WSL 1](https://learn.microsoft.com/windows/wsl/compare-versions) также не поддерживает WSLg и systemd. В образах для WSL 2 systemd по умолчанию выключен.
 
 ## Графические приложения (WSLg)
 

@@ -29,7 +29,9 @@ You can install both versions side by side. Installing a new image leaves existi
 
 ### WSL 1
 
-For terminal use, install the same file with `--version 1` if the [WSL 1 component](https://learn.microsoft.com/windows/wsl/basic-commands#install) is enabled in Windows. We recommend WSL 2 for GUI apps and full Linux system call compatibility. [WSL 1](https://learn.microsoft.com/windows/wsl/compare-versions) lacks WSLg and systemd. These images leave systemd disabled by default on WSL 2 as well.
+You can install the same file with `--version 1` if the [WSL 1 component](https://learn.microsoft.com/windows/wsl/basic-commands#install) is enabled in Windows. We test shell access, Windows drive access, DNS and `sudo`.
+
+**We recommend WSL 2 for Astra Linux 1.8.** WSL 1 lacks the `statx` system call. On Astra Linux 1.8.7 this breaks `stat` and may affect `ls -l`. [WSL 1](https://learn.microsoft.com/windows/wsl/compare-versions) also lacks WSLg and systemd. These images leave systemd disabled by default on WSL 2.
 
 ## Graphical applications (WSLg)
 
