@@ -17,15 +17,16 @@ latest() {
 
 v17=$(latest 7)
 v18=$(latest 8)
-assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
 
 changed=false
 for version in "$v17" "$v18"; do
     minor=${version:2:1}
     patch=$(jq -er --arg m "$minor" '
-        [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)[.]zip$").patch]
-        | if length == 1 then .[0] | tonumber else error("Expected one ZIP for 1." + $m) end
-    ' <<< "$assets")
+        [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)(?:[.]zip|-amd64[.]wsl)$").patch]
+        | if length == 1 then .[0] | tonumber else error("Expected one image for 1." + $m) end
+    ' <<< "$release")
+    echo "previous1$minor=1.$minor.$patch"
     if (( ${version##*.} < patch )); then
         echo "Refusing downgrade from 1.$minor.$patch to $version" >&2
         exit 1
@@ -35,5 +36,11 @@ done
 
 echo "v17=$v17"
 echo "v18=$v18"
-echo "tag=astra-$v17-$v18"
+day=$(date -u +wsl-%Y.%m.%d)
+previous=$(jq -er .tag_name <<< "$release")
+revision=1
+if [[ ${previous%.*} == "$day" && ${previous##*.} =~ ^[0-9]+$ ]]; then
+    revision=$((10#${previous##*.} + 1))
+fi
+echo "tag=$day.$revision"
 echo "changed=$changed"

@@ -1,12 +1,12 @@
-ARG BASE_IMAGE
-FROM ${BASE_IMAGE}
+ARG BASE_IMAGE=registry.astralinux.ru/library/astra/ubi18:1.8
+FROM ${BASE_IMAGE} AS rootfs
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     LANGUAGE=C.UTF-8
 
-ARG VERSION
+ARG VERSION=18
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         bash \
@@ -39,3 +39,7 @@ RUN rm -f /etc/apt/apt.conf.d/docker-clean && \
     chmod 0644 /usr/lib/wsl/astra.ico && \
     chown root:root /usr/lib/wsl/astra.ico && \
     usermod -s /bin/bash root
+
+# WSL generates the network configuration on startup.
+FROM scratch
+COPY --from=rootfs --exclude=etc/resolv.conf --exclude=etc/hosts --exclude=etc/hostname / /

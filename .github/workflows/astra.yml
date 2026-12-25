@@ -9,7 +9,7 @@ on:
     inputs:
       publish:
         type: boolean
-        description: Publish a new version after testing on master
+        description: Publish from master even if the Astra versions have not changed
         default: false
 
 concurrency: astra-wsl-${{ github.ref }}
@@ -24,8 +24,9 @@ jobs:
     outputs:
       v17: ${{ steps.tags.outputs.v17 }}
       v18: ${{ steps.tags.outputs.v18 }}
+      previous17: ${{ steps.tags.outputs.previous17 }}
+      previous18: ${{ steps.tags.outputs.previous18 }}
       tag: ${{ steps.tags.outputs.tag }}
-      changed: ${{ steps.tags.outputs.changed }}
       uploaded: ${{ steps.upload.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,19 +44,13 @@ jobs:
         env:
           ASTRA17: ${{ steps.tags.outputs.v17 }}
           ASTRA18: ${{ steps.tags.outputs.v18 }}
-        run: |
-          make -j2 all
-          cd dist
-          for image in *.wsl; do zip "${image%.wsl}.zip" "$image"; done
-          sha256sum *.zip > SHA256SUMS
+        run: bash .github/package.sh
       - id: upload
         if: steps.package.outcome == 'success' && vars.DISTRIBUTE_IMAGES == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: images
-          path: |
-            dist/*.zip
-            dist/SHA256SUMS
+          path: dist/release/
           compression-level: 0
           retention-days: 3
           if-no-files-found: error
@@ -72,6 +67,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: images
+      - name: Check image hashes
+        shell: bash
+        run: sha256sum -c SHA256SUMS
       - name: Install, configure and restart both distros in WSL 2
         env:
           V17: ${{ needs.build.outputs.v17 }}
@@ -82,23 +80,51 @@ jobs:
     needs: [build, wsl]
     if: >-
       github.ref == 'refs/heads/master' &&
-      needs.build.outputs.changed == 'true' &&
       (github.event_name == 'schedule' || inputs.publish)
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: images
-      - name: Publish tested archives
+      - run: sha256sum -c SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'AstraSE*.wsl'
+      - name: Publish tested WSL images
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
+          PREVIOUS17: ${{ needs.build.outputs.previous17 }}
+          PREVIOUS18: ${{ needs.build.outputs.previous18 }}
           V17: ${{ needs.build.outputs.v17 }}
           V18: ${{ needs.build.outputs.v18 }}
         run: |
-          sha256sum -c SHA256SUMS
-          gh release create "$TAG" *.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "Astra Linux $V17 и $V18 для WSL 2" \
-            --notes "Распакуйте нужный ZIP и выполните \`wsl --install --from-file <файл.wsl> --version 2\` в PowerShell."
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          cat > notes.md <<EOF
+          Образы Astra Linux для WSL 2 на Windows x86-64.
+
+          | Astra Linux | Предыдущий выпуск | Этот выпуск |
+          | --- | --- | --- |
+          | 1.7 | $PREVIOUS17 | $V17 |
+          | 1.8 | $PREVIOUS18 | $V18 |
+
+          Скачайте один файл .wsl и выполните соответствующую команду в PowerShell.
+
+          ~~~powershell
+          wsl --install --from-file .\AstraSE17-$V17-amd64.wsl --version 2
+          # или
+          wsl --install --from-file .\AstraSE18-$V18-amd64.wsl --version 2
+          ~~~
+
+          При первом запуске задайте имя и пароль. Установка нового образа не обновляет существующий дистрибутив.
+
+          [Проверка в WSL 2]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · Контрольные суммы в SHA256SUMS · Состав образов в BUILDINFO.txt
+          EOF
+          gh release create "$TAG" *.wsl BUILDINFO.txt SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "Astra Linux $V17 и $V18 для WSL 2 · $TAG" \
+            --notes-file notes.md
