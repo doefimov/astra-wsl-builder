@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export LC_ALL=C
 
 # Exercise the WSLg XWayland server as the default non-root user.
 test "$(id -u)" = 1000

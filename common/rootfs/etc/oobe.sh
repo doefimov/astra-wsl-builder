@@ -8,7 +8,7 @@ echo "Для административных задач будет доступ
 
 if ! username=$(getent passwd "$DEFAULT_UID" | cut -d: -f1); then
   while true; do
-    read -rp "Имя пользователя: " username
+    IFS= read -rp "Имя пользователя: " username
     if [[ ! "$username" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
       echo "До 32 символов. Начните с латинской буквы в нижнем регистре или _, далее допустимы также цифры и дефис."
     elif id "$username" >/dev/null 2>&1 || getent group "$username" >/dev/null; then
@@ -36,16 +36,5 @@ if [[ $(passwd -S "$username" | cut -d' ' -f2) != P ]]; then
   done
 fi
 
-usermod -aG sudo --shell /bin/bash "$username"
+usermod -aG sudo "$username"
 visudo -c >/dev/null
-
-cat > /etc/wsl.conf <<EOF
-[boot]
-systemd=false
-
-[user]
-default=$username
-EOF
-
-echo "Открываю сессию пользователя $username."
-exec /bin/su - "$username"
