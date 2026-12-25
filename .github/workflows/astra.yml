@@ -35,6 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/test-versions.sh
+      - run: bash .github/test-package-versions.sh
       - id: tags
         name: Check stable Astra UBI tags
         env:
@@ -176,6 +177,8 @@ jobs:
 
           See BUILDINFO.txt for the source commit, base image digests and package versions.
           EOF
+          # Fail if someone claimed the tag while the images were being tested.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
           gh release create "$TAG" *.wsl BUILDINFO.txt SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --latest --title "Astra Linux $V17 and $V18 for WSL 2 · $TAG" \
+            --verify-tag --latest --title "Astra Linux $V17 and $V18 for WSL 2 · $TAG" \
             --notes-file notes.md

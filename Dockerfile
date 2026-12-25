@@ -1,7 +1,7 @@
 ARG BASE_IMAGE=registry.astralinux.ru/library/astra/ubi18:1.8
 FROM ${BASE_IMAGE} AS rootfs
 
-RUN <<'EOF'
+RUN --mount=type=bind,source=build/select-packages.awk,target=/tmp/select-packages.awk <<'EOF'
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
@@ -14,18 +14,11 @@ apt-get -o Acquire::Retries=2 update
 # disappeared, let APT select a replacement from the configured repositories.
 packages=$(dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
     awk -F': ' '$1 !~ / / { print $1 }' | sort -u)
-available=$(xargs -r apt-cache madison <<< "$packages" | awk '$NF == "Packages" {print $1 "=" $3}')
-test -n "$available"
+xargs -r apt-cache madison <<< "$packages" > /tmp/apt-versions
 xargs -r dpkg-query -W -f='${binary:Package} ${Version}\n' <<< "$packages" |
-    while read -r name version; do
-        if grep -Fxq "${name%%:*}=$version" <<< "$available"; then
-            echo "$name=$version"
-        else
-            echo "UBI package $name=$version unavailable, requesting APT candidate" >&2
-            echo "$name"
-        fi
-    done |
+    awk -f /tmp/select-packages.awk /tmp/apt-versions - |
     xargs -r apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove --reinstall
+rm /tmp/apt-versions
 
 apt-get -o Acquire::Retries=2 install -y --no-install-recommends --no-remove \
     bash bash-completion sudo passwd ca-certificates locales tzdata \

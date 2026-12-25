@@ -15,7 +15,7 @@ Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.c
 3. Double-click the `.wsl` file or install it from PowerShell.
 
 ```powershell
-wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
+wsl --install --from-file .\filename.wsl --version 2
 ```
 
 On first launch, choose a username and enter your password twice. To open the distribution again, run `wsl -d AstraSE17` or `wsl -d AstraSE18`.
@@ -44,12 +44,14 @@ Use GNU Make and Docker Buildx with support for `linux/amd64` and [COPY --exclud
 ```bash
 make latest                   # latest stable versions of 1.7 and 1.8
 make all                      # versions from the Makefile
-make build17 ASTRA17=1.7.11   # 1.7 only
-make build18 ASTRA18=1.8.7    # 1.8 only
+make build17                  # 1.7 only
+make build18                  # 1.8 only
 make clean                    # remove dist/
 ```
 
-The build writes `.wsl` images to `dist/`.
+Use `ASTRA17` and `ASTRA18` to override the versions in the Makefile. The build writes `.wsl` images to `dist/`.
+
+**Why reinstall packages?** Astra UBI configures `dpkg` to skip man pages and translations to save space. Removing these exclusions only affects future installations. To restore the missing files, the builder reinstalls packages that provide them, keeping the installed versions when available. If a version is missing, APT selects a replacement from the image’s configured repositories.
 
 ## Tests and releases
 
@@ -61,7 +63,7 @@ Each release includes the tested images, `SHA256SUMS` and `BUILDINFO.txt` with t
 <summary>Verify image provenance with GitHub CLI</summary>
 
 ```powershell
-gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
+gh attestation verify .\filename.wsl --repo doefimov/astra-wsl-builder
 ```
 
 </details>

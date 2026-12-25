@@ -15,7 +15,7 @@
 3. Дважды щёлкните по файлу или установите образ через PowerShell.
 
 ```powershell
-wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
+wsl --install --from-file .\имя-файла.wsl --version 2
 ```
 
 При первом входе задайте имя пользователя и дважды введите пароль. Для повторного запуска используйте `wsl -d AstraSE17` или `wsl -d AstraSE18`.
@@ -44,12 +44,14 @@ xmessage "Hello from Astra Linux"
 ```bash
 make latest                   # последние стабильные версии 1.7 и 1.8
 make all                      # версии из Makefile
-make build17 ASTRA17=1.7.11   # только 1.7
-make build18 ASTRA18=1.8.7    # только 1.8
+make build17                  # только 1.7
+make build18                  # только 1.8
 make clean                    # удалить dist/
 ```
 
-Готовые образы `.wsl` находятся в `dist/`.
+Версии из Makefile можно переопределить переменными `ASTRA17` и `ASTRA18`. Готовые образы `.wsl` находятся в `dist/`.
+
+**Зачем переустанавливать пакеты?** В Astra UBI настройки `dpkg` исключают страницы `man` и переводы для экономии места. Снятие этих ограничений влияет только на будущие установки. Чтобы вернуть недостающие файлы, сборщик переустанавливает пакеты, в которых они есть. Если исходная версия недоступна, APT подбирает замену из репозиториев образа.
 
 ## Проверки и выпуски
 
@@ -61,7 +63,7 @@ make clean                    # удалить dist/
 <summary>Проверка происхождения образа через GitHub CLI</summary>
 
 ```powershell
-gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
+gh attestation verify .\имя-файла.wsl --repo doefimov/astra-wsl-builder
 ```
 
 </details>

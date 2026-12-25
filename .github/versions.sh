@@ -44,9 +44,12 @@ echo "v17=$v17"
 echo "v18=$v18"
 day=$(date -u +wsl-%Y.%m.%d)
 previous=$(jq -er .tag_name <<< "$release")
-revision=1
-if [[ ${previous%.*} == "$day" && ${previous##*.} =~ ^[0-9]+$ ]]; then
-    revision=$((10#${previous##*.} + 1))
-fi
+# Include tags left behind by deleted releases, even when the latest release is older.
+revision=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$day." --paginate |
+    jq -ser --arg prefix "$day." --arg previous "$previous" '
+        [($previous, (.[][] | .ref | ltrimstr("refs/tags/")))
+         | select(startswith($prefix)) | ltrimstr($prefix)
+         | select(test("^[0-9]+$")) | tonumber]
+        | (max // 0) + 1')
 echo "tag=$day.$revision"
 echo "changed=$changed"

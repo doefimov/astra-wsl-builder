@@ -13,6 +13,13 @@ curl() {
 }
 date() { echo wsl-2000.01.02; }
 gh() {
+    case "$2" in
+        repos/test/repo/git/matching-refs/tags/wsl-2000.01.02.)
+            printf '%s\n' "${refs:-[]}"
+            return ;;
+        repos/test/repo/releases/latest) ;;
+        *) return 1 ;;
+    esac
     printf '{"tag_name":"%s","assets":[{"name":"AstraSE17-1.7.%s%s"},{"name":"AstraSE18-1.8.7%s"},{"name":"SHA256SUMS"}]}\n' \
         "$tag" "$patch17" "$suffix" "$suffix"
 }
@@ -32,6 +39,13 @@ export tag=wsl-2000.01.02.1 suffix=-amd64.wsl
 result=$(patch17=10 bash .github/versions.sh)
 grep -Fx changed=false <<< "$result"
 grep -Fx tag=wsl-2000.01.02.2 <<< "$result"
+
+# A deleted release can leave a tag behind. Take the numeric maximum across pages.
+refs='[{"ref":"refs/tags/wsl-2000.01.02.9"},{"ref":"refs/tags/wsl-2000.01.02.30-rc"}]
+[{"ref":"refs/tags/wsl-2000.01.02.10"}]'
+result=$(refs="$refs" patch17=10 bash .github/versions.sh)
+grep -Fx tag=wsl-2000.01.02.11 <<< "$result"
+
 if result=$(patch17=11 bash .github/versions.sh 2>&1); then
     echo "Expected downgrade to fail" >&2
     exit 1
