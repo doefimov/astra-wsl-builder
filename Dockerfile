@@ -35,16 +35,13 @@ COPY astra${VERSION}/rootfs/ /
 COPY astra${VERSION}/astra${VERSION}.ico /usr/lib/wsl/astra.ico
 
 RUN chmod 0755 /usr/lib/wsl/oobe.sh && \
-    chmod 0644 /etc/wsl.conf /etc/wsl-distribution.conf && \
-    chown root:root /usr/lib/wsl/oobe.sh /etc/wsl.conf /etc/wsl-distribution.conf && \
-    chmod 0644 /usr/lib/wsl/astra.ico && \
-    chown root:root /usr/lib/wsl/astra.ico && \
+    chmod 0644 /etc/wsl.conf /etc/wsl-distribution.conf /usr/lib/wsl/astra.ico && \
     usermod -s /bin/bash root
 
 # Keep the package-managed mount binary and its updates intact.
 RUN if [ -f /usr/lib/wsl/mount.sh ]; then \
         dpkg-divert --local --add --rename --divert /bin/mount.astra /bin/mount && \
-        install -m 0755 /usr/lib/wsl/mount.sh /bin/mount; \
+        mv /usr/lib/wsl/mount.sh /bin/mount && chmod 0755 /bin/mount; \
     fi
 
 # WSL generates the network configuration on startup.

@@ -43,13 +43,18 @@ If no window appears, run `wsl --version` in PowerShell and check that WSLg is l
 
 Use GNU Make and Docker Buildx with support for `linux/amd64` and [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). The `make latest` target also requires Bash, curl and jq.
 
+Run this command to build the latest stable releases of Astra Linux 1.7 and 1.8.
+
 ```bash
-make latest                   # latest stable versions of 1.7 and 1.8
-make all                      # versions from the Makefile
-make build17                  # 1.7 only
-make build18                  # 1.8 only
-make clean                    # remove dist/
+make latest
 ```
+
+| Command | Action |
+| --- | --- |
+| `make all` | Build both versions from the Makefile |
+| `make build17` | Build only 1.7 |
+| `make build18` | Build only 1.8 |
+| `make clean` | Remove the `dist/` directory |
 
 Use `ASTRA17` and `ASTRA18` to override the versions in the Makefile. The build writes `.wsl` images to `dist/`.
 
@@ -72,7 +77,7 @@ gh attestation verify .\filename.wsl --repo doefimov/astra-wsl-builder
 <summary>Configure automated releases</summary>
 
 - Set the repository variable `DISTRIBUTE_IMAGES=true` to upload images for Windows tests and allow releases from `master`.
-- Branches matching `ci/**` run tests without publishing. Images stay under **Artifacts** for three days.
+- Pull requests targeting `master` build and test both images in WSL 2 without publishing a release. Images stay under **Artifacts** for three days.
 - Scheduled runs check only `1.7.N` and `1.8.N` tags and fail on a downgrade. Run `bash .github/test-versions.sh` to test version selection locally.
 - To release a fix without a UBI update, run the workflow on `master` with `publish` enabled. Other manual runs only test the builds.
 - Tags follow `wsl-YYYY.MM.DD.N`, with the UTC date and a daily release number.

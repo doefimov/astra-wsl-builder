@@ -17,7 +17,12 @@ gh() {
         repos/test/repo/git/matching-refs/tags/wsl-2000.01.02.)
             printf '%s\n' "${refs:-[]}"
             return ;;
-        repos/test/repo/releases/latest) ;;
+        repos/test/repo/releases/latest)
+            if [[ -n ${http_error:-} ]]; then
+                printf '{"status":"%s"}\n' "$http_error"
+                return 1
+            fi ;;
+        repos/test/repo/releases) echo "${releases:-[]}"; return ;;
         *) return 1 ;;
     esac
     printf '{"tag_name":"%s","assets":[{"name":"AstraSE17-1.7.%s-amd64.wsl"},{"name":"AstraSE18-1.8.7-amd64.wsl"},{"name":"BUILDINFO.txt"}]}\n' \
@@ -27,6 +32,16 @@ export -f curl gh date
 
 # Check the local build arguments without starting Docker.
 bash .github/versions.sh --build echo | grep -Fx 'all ASTRA17=1.7.10 ASTRA18=1.8.7'
+
+# First release, with a tag left behind by a previous attempt.
+result=$(http_error=404 refs='[{"ref":"refs/tags/wsl-2000.01.02.1"}]' bash .github/versions.sh)
+grep -Fx changed=true <<< "$result"
+grep -Fx tag=wsl-2000.01.02.2 <<< "$result"
+
+if http_error=500 bash .github/versions.sh || http_error=404 releases='[{}]' bash .github/versions.sh; then
+    echo "Unexpected first release after a GitHub API error" >&2
+    exit 1
+fi
 
 export tag=wsl-2000.01.01.12
 result=$(patch17=9 bash .github/versions.sh)
