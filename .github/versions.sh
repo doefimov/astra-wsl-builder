@@ -29,8 +29,8 @@ changed=false
 for version in "$v17" "$v18"; do
     minor=${version:2:1}
     patch=$(jq -er --arg m "$minor" '
-        [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)(?:[.]zip|-amd64[.]wsl)$").patch]
-        | if length == 1 then .[0] | tonumber else error("Expected one image for 1." + $m) end
+        [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)-amd64[.]wsl$").patch]
+        | if length == 1 then .[0] | tonumber else error("Expected one amd64 .wsl image for 1." + $m) end
     ' <<< "$release")
     if (( ${version##*.} < patch )); then
         echo "Refusing downgrade from 1.$minor.$patch to $version" >&2
