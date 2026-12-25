@@ -4,34 +4,28 @@
 
 [Releases](https://github.com/doefimov/astra-wsl-builder/releases) · [Builds and tests](https://github.com/doefimov/astra-wsl-builder/actions/workflows/astra.yml)
 
-Run Astra Linux 1.7 or 1.8 in WSL 2 on x86-64 Windows. The builder uses [Astra Linux UBI images](https://registry.astralinux.ru/) and adds Bash, first-run account setup and `sudo` access.
+Astra Linux 1.7 and 1.8 images for WSL 2 on x86-64 Windows. Both use [Astra Linux UBI](https://registry.astralinux.ru/) and include Bash and `sudo`. Systemd is disabled by default.
 
 ## Install
 
-Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.com/windows/wsl/build-custom-distro). Check your version with `wsl --version` in PowerShell.
+Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.com/windows/wsl/build-custom-distro). Run `wsl --version` to check your version or `wsl --update` to update it.
 
 1. Download the `.wsl` image for your chosen Astra Linux version from the [latest release](https://github.com/doefimov/astra-wsl-builder/releases/latest).
-2. Run `Get-FileHash .\filename.wsl` in PowerShell and compare the SHA-256 value with the entry for your file in `SHA256SUMS`. Stop if they differ.
-3. Double-click the `.wsl` file. To install from PowerShell, open the download folder and run the command below using the filename you downloaded.
+2. In PowerShell, compare the output of `Get-FileHash .\filename.wsl` with the SHA-256 hash in `SHA256SUMS`. Stop if they differ.
+3. Double-click the `.wsl` file or install it from PowerShell.
 
 ```powershell
 wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
 ```
 
-On first launch, choose a username and enter your password twice. Setup instructions appear in Russian and English. The system password prompt hides your input. If WSL does not recognize `--from-file`, run `wsl --update`.
-
-| Version | Example filename | Open again |
-| --- | --- | --- |
-| Astra Linux 1.7 | `AstraSE17-1.7.11-amd64.wsl` | `wsl -d AstraSE17` |
-| Astra Linux 1.8 | `AstraSE18-1.8.7-amd64.wsl` | `wsl -d AstraSE18` |
+On first launch, choose a username and enter your password twice. To open the distribution again, run `wsl -d AstraSE17` or `wsl -d AstraSE18`.
 
 You can install both versions side by side. Installing a new image leaves existing distributions unchanged.
 
-Run `wsl --list --verbose` in PowerShell to verify the installation. The `VERSION` column should show `2` for Astra Linux. Both images have systemd disabled by default.
+<details>
+<summary>Test graphical applications with WSLg</summary>
 
-## Graphical applications (WSLg)
-
-Open an Astra Linux terminal in WSL 2 and run this X11 window test.
+Run these commands in the Astra Linux terminal.
 
 ```bash
 sudo apt-get update
@@ -41,33 +35,44 @@ xmessage "Hello from Astra Linux"
 
 If no window appears, run `wsl --version` in PowerShell and check that WSLg is listed. See [Microsoft’s guide](https://learn.microsoft.com/windows/wsl/tutorials/gui-apps).
 
+</details>
+
 ## Build from source
 
-Use GNU Make and Docker with Buildx, Linux/amd64 support and [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). Automatic version selection also requires Bash, curl and jq. Run the command you need from the repository root.
+Use GNU Make and Docker Buildx with support for `linux/amd64` and [COPY --exclude](https://docs.docker.com/reference/dockerfile/#copy---exclude). The `make latest` target also requires Bash, curl and jq.
 
 ```bash
-make latest                    # latest stable versions of 1.7 and 1.8
-make all                       # pinned versions from the Makefile
-make build17 ASTRA17=1.7.11    # 1.7 only
-make build18 ASTRA18=1.8.7     # 1.8 only
-make clean                     # remove dist/
+make latest                   # latest stable versions of 1.7 and 1.8
+make all                      # versions from the Makefile
+make build17 ASTRA17=1.7.11   # 1.7 only
+make build18 ASTRA18=1.8.7    # 1.8 only
+make clean                    # remove dist/
 ```
 
-Local builds produce uncompressed files in `dist/`, for example `dist/AstraSE18-1.8.7.wsl`. Release builds use gzip compression and add `-amd64` to the filename. WSL opens both formats directly.
+The build writes `.wsl` images to `dist/`.
 
 ## Tests and releases
 
-On the default branch, [GitHub Actions](.github/workflows/astra.yml) checks stable tags matching `1.7.N` and `1.8.N` against the latest release daily at 05:37 UTC. It skips `latest`, `uu` and `mg` variants. An update to either series triggers a build of both. The check fails on a downgrade.
+[GitHub Actions](.github/workflows/astra.yml) checks for UBI updates daily and builds both images when either series changes. The [Windows test](.github/test-wsl.ps1) checks WSL 2 installation, first login, restart, home directory permissions, Windows drive access, DNS, `sudo` and an X11 window through WSLg.
 
-The [Windows test](.github/test-wsl.ps1) installs both images in WSL 2 and checks account creation, home directory permissions, sign-in after restart, Windows drive access, DNS and `sudo`. It also opens and captures an X11 window through WSLg. The test tools stay out of the images. Each release includes those exact files, their checksums and a `BUILDINFO.txt` listing the commit, UBI digests and package versions.
+Each release includes the tested images, `SHA256SUMS` and `BUILDINFO.txt` with the commit, UBI digests and package versions.
 
-- Tags use `wsl-YYYY.MM.DD.N`, with the UTC date and a daily revision number.
-- Pushes to `ci/**` run checks without creating a release. Each `.wsl` is available separately under **Artifacts** on the workflow run page for three days. Set the repository variable `DISTRIBUTE_IMAGES=true` to transfer images to Windows and allow releases from `master`.
-- A manual run on `master` with `publish` enabled can release a fix for unchanged Astra versions. Manual runs without this option only test the builds.
-- Run `bash .github/test-versions.sh` to test version selection locally with Bash and jq.
-
-To verify the provenance of an automated release, use the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify).
+<details>
+<summary>Verify image provenance with GitHub CLI</summary>
 
 ```powershell
 gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
 ```
+
+</details>
+
+<details>
+<summary>Configure automated releases</summary>
+
+- Set the repository variable `DISTRIBUTE_IMAGES=true` to upload images for Windows tests and allow releases from `master`.
+- Branches matching `ci/**` run tests without publishing. Images stay under **Artifacts** for three days.
+- Scheduled runs check only `1.7.N` and `1.8.N` tags and fail on a downgrade. Run `bash .github/test-versions.sh` to test version selection locally.
+- To release a fix without a UBI update, run the workflow on `master` with `publish` enabled. Other manual runs only test the builds.
+- Tags follow `wsl-YYYY.MM.DD.N`, with the UTC date and a daily release number.
+
+</details>

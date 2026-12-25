@@ -133,15 +133,15 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
           cat > notes.md <<EOF
-          Install Astra Linux on x86-64 Windows with WSL 2.
+          Requires WSL 2 on x86-64 Windows.
 
           | Astra Linux | Previous version | New version |
           | --- | --- | --- |
           | 1.7 | $PREVIOUS17 | $V17 |
           | 1.8 | $PREVIOUS18 | $V18 |
 
-          Download the .wsl image for your chosen Astra Linux version. Compare its SHA-256 hash with the matching entry in SHA256SUMS.
-          Run the matching command in PowerShell from your download folder.
+          Download the .wsl image for your Astra Linux version and verify its hash against SHA256SUMS.
+          Double-click the image or run the matching PowerShell command.
 
           ~~~powershell
           wsl --install --from-file .\AstraSE17-$V17-amd64.wsl --version 2
@@ -149,7 +149,7 @@ jobs:
           wsl --install --from-file .\AstraSE18-$V18-amd64.wsl --version 2
           ~~~
 
-          Choose a username and password on first launch. Installing an image does not upgrade an existing distribution.
+          Installing an image does not upgrade an existing distribution.
 
           [WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
 
