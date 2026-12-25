@@ -32,7 +32,6 @@ for version in "$v17" "$v18"; do
         [.assets[].name | capture("^AstraSE1" + $m + "-1[.]" + $m + "[.](?<patch>[0-9]+)(?:[.]zip|-amd64[.]wsl)$").patch]
         | if length == 1 then .[0] | tonumber else error("Expected one image for 1." + $m) end
     ' <<< "$release")
-    echo "previous1$minor=1.$minor.$patch"
     if (( ${version##*.} < patch )); then
         echo "Refusing downgrade from 1.$minor.$patch to $version" >&2
         exit 1

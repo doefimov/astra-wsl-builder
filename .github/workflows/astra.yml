@@ -24,8 +24,6 @@ jobs:
     outputs:
       v17: ${{ steps.tags.outputs.v17 }}
       v18: ${{ steps.tags.outputs.v18 }}
-      previous17: ${{ steps.tags.outputs.previous17 }}
-      previous18: ${{ steps.tags.outputs.previous18 }}
       tag: ${{ steps.tags.outputs.tag }}
       uploaded: ${{ steps.upload18.outcome }}
       checksums: ${{ steps.package.outputs.checksums }}
@@ -147,37 +145,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
-          PREVIOUS17: ${{ needs.build.outputs.previous17 }}
-          PREVIOUS18: ${{ needs.build.outputs.previous18 }}
           V17: ${{ needs.build.outputs.v17 }}
           V18: ${{ needs.build.outputs.v18 }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
           cat > notes.md <<EOF
-          Requires WSL 2 on x86-64 Windows.
+          Download the \`.wsl\` file for your Astra Linux version and double-click it to install.
 
-          | Astra Linux | Previous version | New version |
-          | --- | --- | --- |
-          | 1.7 | $PREVIOUS17 | $V17 |
-          | 1.8 | $PREVIOUS18 | $V18 |
-
-          Download the .wsl image for your Astra Linux version and verify its hash against SHA256SUMS.
-          Double-click the image or run the matching PowerShell command.
-
-          ~~~powershell
-          wsl --install --from-file .\AstraSE17-$V17-amd64.wsl --version 2
-          # or
-          wsl --install --from-file .\AstraSE18-$V18-amd64.wsl --version 2
-          ~~~
-
-          Installing an image does not upgrade an existing distribution.
-
-          [WSL 2 and WSLg tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [English guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.en.md) · [Russian guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md)
-
-          See BUILDINFO.txt for the source commit, base image digests and package versions.
+          [Installation guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#установка) · [Build and tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
           EOF
           # Fail if someone claimed the tag while the images were being tested.
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
-          gh release create "$TAG" *.wsl BUILDINFO.txt SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --latest --title "Astra Linux $V17 and $V18 for WSL 2 · $TAG" \
+          gh release create "$TAG" *.wsl BUILDINFO.txt --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --title "Astra Linux $V17 and $V18 for WSL 2" \
             --notes-file notes.md

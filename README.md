@@ -11,7 +11,7 @@
 Для файлов `.wsl` нужен [WSL 2.4.4 или новее](https://learn.microsoft.com/windows/wsl/build-custom-distro). Проверить версию можно командой `wsl --version`, обновить — `wsl --update`.
 
 1. Скачайте образ `.wsl` для нужной версии Astra Linux из [последнего выпуска](https://github.com/doefimov/astra-wsl-builder/releases/latest).
-2. В PowerShell выполните `Get-FileHash .\имя-файла.wsl` и сверьте SHA-256 с `SHA256SUMS`. Если суммы не совпадают, не устанавливайте образ.
+2. В PowerShell выполните `Get-FileHash .\имя-файла.wsl` и сравните результат с SHA-256 рядом с именем файла на странице выпуска. Если суммы не совпадают, не устанавливайте образ.
 3. Дважды щёлкните по файлу или установите образ через PowerShell.
 
 ```powershell
@@ -55,7 +55,7 @@ make clean                    # удалить dist/
 
 [GitHub Actions](.github/workflows/astra.yml) ежедневно проверяет версии UBI и пересобирает оба образа, если вышло обновление. Перед загрузкой [валидатор Microsoft](https://github.com/microsoft/WSL/blob/master/distributions/validate-modern.py) проверяет оба архива. [Тест на Windows](.github/test-wsl.ps1) проверяет установку в WSL 2, первый вход и перезапуск, права на домашний каталог, доступ к диску C, DNS, `sudo` и запуск окна X11 через WSLg.
 
-В выпуск входят проверенные образы, `SHA256SUMS` и `BUILDINFO.txt` с коммитом, дайджестами UBI и версиями пакетов.
+В выпуск входят проверенные образы и `BUILDINFO.txt` с коммитом, дайджестами UBI и версиями пакетов.
 
 <details>
 <summary>Проверка происхождения образа через GitHub CLI</summary>
