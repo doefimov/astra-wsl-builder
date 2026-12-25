@@ -12,7 +12,6 @@ RUN apt-get update && \
         bash \
         bash-completion \
         sudo \
-        adduser \
         passwd \
         ca-certificates \
         locales \
@@ -25,9 +24,6 @@ RUN apt-get update && \
         curl && \
     locale-gen en_US.UTF-8 C.UTF-8 && \
     update-locale LANG=C.UTF-8 LC_ALL=C.UTF-8 && \
-    printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/pdpl-file && \
-    chmod +x /usr/local/bin/pdpl-file && \
-    ln -s /usr/local/bin/pdpl-file /usr/bin/pdpl-file && \
     rm -rf /var/lib/apt/lists/* && \
     install -d -m 0755 /var/lib/apt/lists/partial
 
