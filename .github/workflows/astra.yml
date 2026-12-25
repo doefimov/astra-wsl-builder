@@ -152,7 +152,7 @@ jobs:
           cat > notes.md <<EOF
           Download the \`.wsl\` file for your Astra Linux version and double-click it to install.
 
-          [Installation guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#установка) · [Build and tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+          Installation guide ([RU]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#установка) / [EN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/master/README.en.md#install)) · [Build and tests]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
           EOF
           # Fail if someone claimed the tag while the images were being tested.
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
