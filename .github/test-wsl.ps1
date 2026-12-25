@@ -19,7 +19,7 @@ function Test-AstraImage([string]$version, [int]$wslVersion) {
         if (-not ($firstBoot -match '^first-user=wsltest$')) { throw "Wrong first user in $name" }
         if ($firstBoot -match 'Unknown device') { throw "Drive warning during setup of $name" }
         wsl.exe --terminate $name
-        $restart = wsl.exe -d $name --exec bash -ec 'test "$(id -u)" = 1000 && test "$(id -un)" = wsltest' 2>&1
+        $restart = wsl.exe -d $name --exec bash -ec 'test "$(id -u)" = 1000 && test "$(id -un)" = wsltest && test "$(stat -c %a "$HOME")" = 700' 2>&1
         $restart
         if ($restart -match 'Unknown device') { throw "Drive warning on restart of $name" }
         wsl.exe -d $name --exec test -r /mnt/c/Windows/System32/cmd.exe

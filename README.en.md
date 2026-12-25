@@ -18,7 +18,7 @@ Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.c
 wsl --install --from-file .\AstraSE18-1.8.7-amd64.wsl --version 2
 ```
 
-Enter a username and a non-empty password on first launch. The prompts are in Russian. If WSL does not recognize `--from-file`, run `wsl --update`.
+On first launch, choose a username and enter your password twice. Setup instructions appear in Russian and English. The system password prompt hides your input. If WSL does not recognize `--from-file`, run `wsl --update`.
 
 | Version | Example filename | Open again |
 | --- | --- | --- |
