@@ -32,9 +32,11 @@ function Test-AstraImage([string]$distro, [string]$version) {
         wsl.exe -d $name -u root --exec /usr/sbin/visudo -c
         "$password`n" | wsl.exe -d $name --exec sudo -S -k bash -ec 'test "$(id -u)" = 0'
 
+        wsl.exe -d $name --exec bash .github/test-packages.sh
         wsl.exe -d $name --exec sh -c 'echo "DISPLAY=$DISPLAY WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"; ls -ld "$HOME" /mnt/wslg /tmp/.X11-unix /mnt/wslg/.X11-unix'
         wsl.exe -d $name -u root --exec apt-get -o Acquire::Retries=2 update -qq
         wsl.exe -d $name -u root --exec env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=2 install -qqy --no-install-recommends x11-utils x11-apps
+        wsl.exe -d $name --exec man -w xmessage
         wsl.exe -d $name --exec timeout 45 bash .github/test-wslg.sh
     } finally {
         wsl.exe --unregister $name

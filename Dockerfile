@@ -1,39 +1,45 @@
 ARG BASE_IMAGE=registry.astralinux.ru/library/astra/ubi18:1.8
 FROM ${BASE_IMAGE} AS rootfs
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    LANG=C.UTF-8 \
-    LC_ALL=C.UTF-8 \
-    LANGUAGE=C.UTF-8
+RUN <<'EOF'
+#!/bin/bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+
+# UBI strips manuals and translations and disables safe dpkg writes.
+rm -f /etc/dpkg/dpkg.cfg.d/docker-apt-speedup /etc/dpkg/dpkg.cfg.d/docker
+apt-get -o Acquire::Retries=2 update
+
+# Restore only packages with man pages or translations, at their installed versions.
+dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
+    awk -F': ' '$1 !~ / / { print $1 }' | sort -u |
+    xargs -r dpkg-query -W -f='${binary:Package}=${Version}\n' |
+    xargs -r apt-get -o Acquire::Retries=2 install -y --no-install-recommends --reinstall
+
+apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
+    bash bash-completion sudo passwd ca-certificates locales tzdata \
+    less man-db nano procps iproute2 udev iputils-ping curl
+
+sed -i -E 's/^# ((en_US|ru_RU)\.UTF-8 UTF-8)$/\1/' /etc/locale.gen
+locale-gen
+update-locale --reset LANG=C.UTF-8
+
+# Keep the container service policy only while installing packages.
+if [[ -f /usr/sbin/policy-rc.d ]] && grep -q 'Docker' /usr/sbin/policy-rc.d; then
+    rm /usr/sbin/policy-rc.d
+fi
+rm -f /etc/apt/apt.conf.d/docker-*
+apt-get clean
+rm -rf /var/lib/apt/lists/*
+install -d -m 0755 /var/lib/apt/lists/partial
+EOF
 
 ARG VERSION=18
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        bash \
-        bash-completion \
-        sudo \
-        passwd \
-        ca-certificates \
-        locales \
-        tzdata \
-        less \
-        nano \
-        procps \
-        iproute2 \
-        udev \
-        iputils-ping \
-        curl && \
-    locale-gen en_US.UTF-8 C.UTF-8 && \
-    update-locale LANG=C.UTF-8 LC_ALL=C.UTF-8 && \
-    rm -rf /var/lib/apt/lists/* && \
-    install -d -m 0755 /var/lib/apt/lists/partial
-
 COPY common/rootfs/ /
 COPY astra${VERSION}/rootfs/ /
 COPY astra${VERSION}/astra${VERSION}.ico /usr/lib/wsl/astra.ico
 
-RUN rm -f /etc/apt/apt.conf.d/docker-clean && \
-    chmod 0755 /usr/lib/wsl/oobe.sh && \
+RUN chmod 0755 /usr/lib/wsl/oobe.sh && \
     chmod 0644 /etc/wsl.conf /etc/wsl-distribution.conf && \
     chown root:root /usr/lib/wsl/oobe.sh /etc/wsl.conf /etc/wsl-distribution.conf && \
     chmod 0644 /usr/lib/wsl/astra.ico && \
