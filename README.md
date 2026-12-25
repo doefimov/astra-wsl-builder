@@ -78,3 +78,7 @@ gh attestation verify .\имя-файла.wsl --repo doefimov/astra-wsl-builder
 - Тег `wsl-ГГГГ.ММ.ДД.N` содержит дату UTC и номер выпуска за день.
 
 </details>
+
+## Лицензия
+
+Код сборщика распространяется по [лицензии Apache 2.0](LICENSE). На образы Astra Linux она не распространяется.

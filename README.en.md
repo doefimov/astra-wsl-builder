@@ -78,3 +78,7 @@ gh attestation verify .\filename.wsl --repo doefimov/astra-wsl-builder
 - Tags follow `wsl-YYYY.MM.DD.N`, with the UTC date and a daily release number.
 
 </details>
+
+## License
+
+The builder’s code is licensed under the [Apache License 2.0](LICENSE). This license does not cover the Astra Linux images.
