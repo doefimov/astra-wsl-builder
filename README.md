@@ -10,7 +10,7 @@
 
 Для установки из файла `.wsl` нужен [WSL версии 2.4.4 или новее](https://learn.microsoft.com/windows/wsl/build-custom-distro). Проверьте версию в PowerShell командой `wsl --version`.
 
-1. Откройте [последний выпуск](https://github.com/doefimov/astra-wsl-builder/releases/latest) и скачайте **один** файл `.wsl`.
+1. Откройте [последний выпуск](https://github.com/doefimov/astra-wsl-builder/releases/latest) и скачайте образ `.wsl` для нужной версии Astra Linux.
 2. В PowerShell выполните `Get-FileHash .\имя-файла.wsl` и сравните SHA-256 со строкой своего файла в `SHA256SUMS`. При несовпадении остановитесь.
 3. Дважды щёлкните по файлу `.wsl`. Для установки через PowerShell откройте папку загрузки и подставьте имя скачанного файла в команду ниже.
 

@@ -140,7 +140,7 @@ jobs:
           | 1.7 | $PREVIOUS17 | $V17 |
           | 1.8 | $PREVIOUS18 | $V18 |
 
-          Download one .wsl file and compare its SHA-256 hash with SHA256SUMS.
+          Download the .wsl image for your chosen Astra Linux version. Compare its SHA-256 hash with the matching entry in SHA256SUMS.
           Run the matching command in PowerShell from your download folder.
 
           ~~~powershell
