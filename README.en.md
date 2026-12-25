@@ -1,4 +1,4 @@
-# Astra Linux for WSL 2
+# ![Astra Linux for WSL 2](.github/assets/banner.png)
 
 [Русский](README.md) · **English**
 
