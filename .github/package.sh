@@ -25,3 +25,15 @@ for image in "AstraSE17-$ASTRA17" "AstraSE18-$ASTRA18"; do
     gzip -n -9 -c "$rootfs" > "$image-amd64.wsl"
 done
 sha256sum "AstraSE17-$ASTRA17-amd64.wsl" "AstraSE18-$ASTRA18-amd64.wsl" BUILDINFO.txt > SHA256SUMS
+
+# Pass the small manifests between jobs without bundling the images in a ZIP.
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+    {
+        echo 'buildinfo<<END_INFO'
+        cat BUILDINFO.txt
+        echo 'END_INFO'
+        echo 'checksums<<END_HASHES'
+        cat SHA256SUMS
+        echo 'END_HASHES'
+    } >> "$GITHUB_OUTPUT"
+fi
