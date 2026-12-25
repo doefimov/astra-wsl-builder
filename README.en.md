@@ -11,7 +11,7 @@ Astra Linux 1.7 and 1.8 images for WSL 2 on x86-64 Windows. Both use [Astra Linu
 Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.com/windows/wsl/build-custom-distro). Run `wsl --version` to check your version or `wsl --update` to update it.
 
 1. Download the `.wsl` image for your chosen Astra Linux version from the [latest release](https://github.com/doefimov/astra-wsl-builder/releases/latest).
-2. In PowerShell, compare the output of `Get-FileHash .\filename.wsl` with the SHA-256 hash in `SHA256SUMS`. Stop if they differ.
+2. In PowerShell, compare the output of `Get-FileHash .\filename.wsl` with the SHA-256 hash next to the file on the release page. Stop if they differ.
 3. Double-click the `.wsl` file or install it from PowerShell.
 
 ```powershell
@@ -55,7 +55,7 @@ Use `ASTRA17` and `ASTRA18` to override the versions in the Makefile. The build 
 
 [GitHub Actions](.github/workflows/astra.yml) checks for UBI updates daily and builds both images when either series changes. Both images pass through [Microsoft’s WSL validator](https://github.com/microsoft/WSL/blob/master/distributions/validate-modern.py) before upload. The [Windows test](.github/test-wsl.ps1) checks WSL 2 installation, first login, restart, home directory permissions, Windows drive access, DNS, `sudo` and an X11 window through WSLg.
 
-Each release includes the tested images, `SHA256SUMS` and `BUILDINFO.txt` with the commit, UBI digests and package versions.
+Each release includes the tested images and `BUILDINFO.txt` with the commit, UBI digests and package versions.
 
 <details>
 <summary>Verify image provenance with GitHub CLI</summary>

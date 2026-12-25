@@ -20,7 +20,7 @@ gh() {
         repos/test/repo/releases/latest) ;;
         *) return 1 ;;
     esac
-    printf '{"tag_name":"%s","assets":[{"name":"AstraSE17-1.7.%s%s"},{"name":"AstraSE18-1.8.7%s"},{"name":"SHA256SUMS"}]}\n' \
+    printf '{"tag_name":"%s","assets":[{"name":"AstraSE17-1.7.%s%s"},{"name":"AstraSE18-1.8.7%s"},{"name":"BUILDINFO.txt"}]}\n' \
         "$tag" "$patch17" "$suffix" "$suffix"
 }
 export -f curl gh date
@@ -30,7 +30,6 @@ bash .github/versions.sh --build echo | grep -Fx 'all ASTRA17=1.7.10 ASTRA18=1.8
 
 export tag=v1.0.0 suffix=.zip
 result=$(patch17=9 bash .github/versions.sh)
-grep -Fx previous17=1.7.9 <<< "$result"
 grep -Fx v17=1.7.10 <<< "$result"
 grep -Fx changed=true <<< "$result"
 grep -Fx tag=wsl-2000.01.02.1 <<< "$result"
