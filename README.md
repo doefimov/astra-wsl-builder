@@ -1,4 +1,6 @@
-# ![Astra Linux for WSL 2](.github/assets/banner.png)
+<a name="astra-linux-for-wsl-2"></a>
+
+![Astra Linux for WSL 2](.github/assets/banner.png)
 
 **Русский** · [English](README.en.md)
 
