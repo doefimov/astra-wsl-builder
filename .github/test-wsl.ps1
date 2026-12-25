@@ -19,9 +19,14 @@ function Test-AstraImage([string]$version, [int]$wslVersion) {
         if (-not ($firstBoot -match '^first-user=wsltest$')) { throw "Wrong first user in $name" }
         if ($firstBoot -match 'Unknown device') { throw "Drive warning during setup of $name" }
         wsl.exe --terminate $name
-        $restart = wsl.exe -d $name --exec bash -ec 'test "$(id -u)" = 1000 && test "$(id -un)" = wsltest && test "$(stat -c %a "$HOME")" = 700' 2>&1
+        $restart = wsl.exe -d $name --exec id -un 2>&1
         $restart
         if ($restart -match 'Unknown device') { throw "Drive warning on restart of $name" }
+        if (-not ($restart -match '^wsltest$')) { throw "Wrong user after restarting $name" }
+        $uid = wsl.exe -d $name --exec id -u
+        if ($uid -ne '1000') { throw "Expected UID 1000 in $name, got $uid" }
+        $homeInfo = wsl.exe -d $name --exec sh -c 'stat -c %u:%a "$HOME"'
+        if ($homeInfo -ne "${uid}:700") { throw "Unexpected home owner or mode in $name ($homeInfo)" }
         wsl.exe -d $name --exec test -r /mnt/c/Windows/System32/cmd.exe
         wsl.exe -d $name --exec getent ahostsv4 github.com
         wsl.exe -d $name -u root --exec grep -Fx $version /etc/astra_version
@@ -38,7 +43,8 @@ function Test-AstraImage([string]$version, [int]$wslVersion) {
     }
 }
 
-foreach ($version in @($env:V17, $env:V18)) {
-    Test-AstraImage $version 2
-    Test-AstraImage $version 1
+foreach ($wslVersion in 1, 2) {
+    foreach ($version in $env:V17, $env:V18) {
+        Test-AstraImage $version $wslVersion
+    }
 }
