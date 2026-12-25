@@ -20,6 +20,7 @@ RUN apt-get update && \
         nano \
         procps \
         iproute2 \
+        udev \
         iputils-ping \
         curl && \
     locale-gen en_US.UTF-8 C.UTF-8 && \
