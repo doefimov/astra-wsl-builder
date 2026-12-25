@@ -1,0 +1,102 @@
+name: Astra WSL
+
+on:
+  push:
+    branches: ['ci/**']
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish a new version after testing on master
+        default: false
+
+concurrency: astra-wsl-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      v17: ${{ steps.tags.outputs.v17 }}
+      v18: ${{ steps.tags.outputs.v18 }}
+      tag: ${{ steps.tags.outputs.tag }}
+      changed: ${{ steps.tags.outputs.changed }}
+      built: ${{ steps.package.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tags
+        name: Check stable Astra UBI tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/versions.sh | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+      - id: package
+        if: github.event_name != 'schedule' || steps.tags.outputs.changed == 'true'
+        env:
+          ASTRA17: ${{ steps.tags.outputs.v17 }}
+          ASTRA18: ${{ steps.tags.outputs.v18 }}
+        run: |
+          make -j2 all
+          cd dist
+          for image in *.wsl; do zip "${image%.wsl}.zip" "$image"; done
+          sha256sum *.zip > SHA256SUMS
+      - if: steps.package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+  wsl:
+    needs: build
+    if: needs.build.outputs.built == 'success'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+      - name: Install, configure and restart both distros in WSL 2
+        env:
+          V17: ${{ needs.build.outputs.v17 }}
+          V18: ${{ needs.build.outputs.v18 }}
+        run: ./.github/test-wsl.ps1
+
+  release:
+    needs: [build, wsl]
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      needs.build.outputs.changed == 'true' &&
+      (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+      - name: Publish tested archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          V17: ${{ needs.build.outputs.v17 }}
+          V18: ${{ needs.build.outputs.v18 }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$TAG" *.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Astra Linux $V17 и $V18 для WSL 2" \
+            --notes "Распакуйте нужный ZIP и выполните \`wsl --install --from-file <файл.wsl> --version 2\` в PowerShell."
