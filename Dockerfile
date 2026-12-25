@@ -6,12 +6,12 @@ RUN --mount=type=bind,source=build/select-packages.awk,target=/tmp/select-packag
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 
-# UBI strips manuals and translations and disables safe dpkg writes.
+# Restore safe dpkg writes and allow man pages and translations in WSL.
 rm -f /etc/dpkg/dpkg.cfg.d/docker-apt-speedup /etc/dpkg/dpkg.cfg.d/docker
 apt-get -o Acquire::Retries=2 update
 
-# Prefer UBI versions for stripped manuals and translations. If a version
-# disappeared, let APT select a replacement from the configured repositories.
+# Removing the exclusions only affects future installs. Reinstall the packages
+# whose man pages or translations UBI omitted, keeping their versions when available.
 packages=$(dpkg-query -S '/usr/share/man/*/*.gz' '/usr/share/locale/*/LC_MESSAGES/*.mo' |
     awk -F': ' '$1 !~ / / { print $1 }' | sort -u)
 xargs -r apt-cache madison <<< "$packages" > /tmp/apt-versions

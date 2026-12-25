@@ -51,8 +51,6 @@ make clean                    # remove dist/
 
 Use `ASTRA17` and `ASTRA18` to override the versions in the Makefile. The build writes `.wsl` images to `dist/`.
 
-**Why reinstall packages?** Astra UBI configures `dpkg` to skip man pages and translations to save space. Removing these exclusions only affects future installations. To restore the missing files, the builder reinstalls packages that provide them, keeping the installed versions when available. If a version is missing, APT selects a replacement from the image’s configured repositories.
-
 ## Tests and releases
 
 [GitHub Actions](.github/workflows/astra.yml) checks for UBI updates daily and builds both images when either series changes. Both images pass through [Microsoft’s WSL validator](https://github.com/microsoft/WSL/blob/master/distributions/validate-modern.py) before upload. The [Windows test](.github/test-wsl.ps1) checks WSL 2 installation, first login, restart, home directory permissions, Windows drive access, DNS, `sudo` and an X11 window through WSLg.
