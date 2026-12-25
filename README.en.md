@@ -10,8 +10,8 @@ Run Astra Linux 1.7 or 1.8 in WSL 2 on x86-64 Windows. The builder uses [Astra L
 
 Installing a `.wsl` file requires [WSL 2.4.4 or newer](https://learn.microsoft.com/windows/wsl/build-custom-distro). Check your version with `wsl --version` in PowerShell.
 
-1. Download **one** `.wsl` file from the [latest release](https://github.com/doefimov/astra-wsl-builder/releases/latest). For the older `v1.0.0` release, extract the ZIP first.
-2. If the release includes `SHA256SUMS`, run `Get-FileHash .\filename.wsl` in PowerShell and compare the SHA-256 value with the entry for your file. Stop if they differ.
+1. Download **one** `.wsl` file from the [latest release](https://github.com/doefimov/astra-wsl-builder/releases/latest).
+2. Run `Get-FileHash .\filename.wsl` in PowerShell and compare the SHA-256 value with the entry for your file in `SHA256SUMS`. Stop if they differ.
 3. Double-click the `.wsl` file. To install from PowerShell, open the download folder and run the command below using the filename you downloaded.
 
 ```powershell
@@ -73,5 +73,3 @@ To verify the provenance of an automated release, use the [GitHub CLI](https://c
 ```powershell
 gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
 ```
-
-[Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) are enabled separately in repository settings.

@@ -10,8 +10,8 @@
 
 Для установки из файла `.wsl` нужен [WSL версии 2.4.4 или новее](https://learn.microsoft.com/windows/wsl/build-custom-distro). Проверьте версию в PowerShell командой `wsl --version`.
 
-1. Откройте [последний выпуск](https://github.com/doefimov/astra-wsl-builder/releases/latest) и скачайте **один** файл `.wsl`. Для старого выпуска `v1.0.0` сначала распакуйте ZIP.
-2. Если в выпуске есть `SHA256SUMS`, выполните в PowerShell `Get-FileHash .\имя-файла.wsl` и сравните SHA-256 со строкой своего файла. При несовпадении остановитесь.
+1. Откройте [последний выпуск](https://github.com/doefimov/astra-wsl-builder/releases/latest) и скачайте **один** файл `.wsl`.
+2. В PowerShell выполните `Get-FileHash .\имя-файла.wsl` и сравните SHA-256 со строкой своего файла в `SHA256SUMS`. При несовпадении остановитесь.
 3. Дважды щёлкните по файлу `.wsl`. Для установки через PowerShell откройте папку загрузки и подставьте имя скачанного файла в команду ниже.
 
 ```powershell
@@ -73,5 +73,3 @@ make clean                     # удалить каталог dist/
 ```powershell
 gh attestation verify .\AstraSE18-1.8.7-amd64.wsl --repo doefimov/astra-wsl-builder
 ```
-
-[Защита опубликованных файлов от изменений](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) включается отдельно в настройках репозитория.
