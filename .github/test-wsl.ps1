@@ -15,7 +15,7 @@ foreach ($version in @($env:V17, $env:V18)) {
         wsl.exe --terminate $name
         wsl.exe -d $name --exec bash -ec 'test "$(id -u)" = 1000 && test "$(id -un)" = wsltest && grep -qi WSL2 /proc/sys/kernel/osrelease'
         wsl.exe -d $name -u root --exec grep -Fx $version /etc/astra_version
-        wsl.exe -d $name -u root --exec visudo -c
+        wsl.exe -d $name -u root --exec /usr/sbin/visudo -c
         "$password`n" | wsl.exe -d $name --exec sudo -S -k bash -ec 'test "$(id -u)" = 0'
     } finally {
         wsl.exe --unregister $name

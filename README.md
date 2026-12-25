@@ -1,61 +1,47 @@
 # astra-wsl-builder
 
-Сборка WSL-дистрибутивов на базе Astra Linux.
+Сборка дистрибутивов WSL 2 для x86-64 из [базовых образов Astra Linux UBI](https://registry.astralinux.ru/).
 
-## Поддерживаемые версии
+## Установка
 
-| Образ      | Дистрибутив       | Артефакт                   |
-|------------|-------------------|----------------------------|
-| `astra18/` | Astra Linux 1.8.5 | `dist/AstraSE18-1.8.5.wsl` |
-| `astra17/` | Astra Linux 1.7.5 | `dist/AstraSE17-1.7.5.wsl` |
+1. Скачайте ZIP для Astra Linux 1.7 или 1.8 из [последнего релиза](https://github.com/doefimov/astra-wsl-builder/releases/latest).
+2. Если в релизе есть `SHA256SUMS`, сравните хеш ZIP из `Get-FileHash .\имя.zip` со значением в файле.
+3. Распакуйте ZIP и откройте PowerShell в каталоге с файлом `.wsl`. Подставьте имя скачанного образа, например
 
-## Структура проекта
+   ```powershell
+   wsl --install --from-file .\AstraSE18-1.8.7.wsl --version 2
+   ```
 
-```
-.
-├── Makefile
-├── common/
-│   ├── rootfs/          # Общие файлы для всех образов
-│   │   └── etc/
-│   │       ├── oobe.sh
-│   │       └── wsl.conf
-│   ├── astra18.ico
-│   └── astra17.ico
-├── astra18/
-│   ├── Dockerfile
-│   └── rootfs/etc/wsl-distribution.conf
-├── astra17/
-│   ├── Dockerfile
-│   └── rootfs/etc/wsl-distribution.conf
-└── dist/                # Собранные .wsl файлы
-```
+4. Задайте имя пользователя и пароль. Учётная запись получит UID 1000 и доступ к `sudo`.
 
-## Требования
+Для установки нужна версия WSL с поддержкой `--from-file`. При необходимости выполните `wsl --update`.
+Выпуск нового образа не обновляет уже установленную систему.
 
-- Docker Desktop (Windows)
-- GNU Make
-- WSL 2 - обязателен для GUI-приложений (WSLg) и полноценного доступа к файловой системе хоста
+## Локальная сборка
 
-## Сборка
+Нужны Docker с поддержкой Linux-контейнеров `amd64` и GNU Make.
 
 ```bash
-# Оба образа
-make all
-
-# Отдельно
-make build18
-make build17
-
-# Очистить артефакты и образы
-make clean
+make all                         # обе версии из Makefile
+make build17 ASTRA17=1.7.11     # только 1.7
+make build18 ASTRA18=1.8.7      # только 1.8
+make clean                       # удалить dist/ и локальные образы выбранных версий
 ```
 
-Готовые `.wsl` файлы появятся в папке `dist/`.
+Результат сборки — `dist/AstraSE17-<версия>.wsl` и `dist/AstraSE18-<версия>.wsl`.
+Общий Dockerfile добавляет файлы из `common/rootfs`, настройки и значок из `astra17` или `astra18`.
 
-## Установка в WSL
+## Автосборка
 
-```powershell
-wsl --install --from-file dist\AstraSE18-1.8.5.wsl --version 2
-# или
-wsl --install --from-file dist\AstraSE17-1.7.5.wsl --version 2
-```
+[GitHub Actions](.github/workflows/astra.yml) проверяет теги `ubi17` и `ubi18` ежедневно в 05:37 UTC, когда workflow находится в основной ветке `master`.
+Учитываются только теги вида `1.7.N` и `1.8.N`. Теги `latest`, варианты `uu` и `mg`, а также обновления без смены номера пропускаются.
+
+Если хотя бы одна версия новее, собираются оба ZIP. Для сравнения в последнем релизе должен быть ровно один ZIP каждой ветки с именем `AstraSE17-1.7.N.zip` или `AstraSE18-1.8.N.zip`. При ошибке запроса, неоднозначности или откате версии сборка останавливается.
+
+На Windows Server 2025 тест устанавливает оба архива в WSL 2, проходит первичную настройку, перезапускает дистрибутивы и проверяет версию ОС, пользователя и `sudo`. Только после успешной проверки из `master` публикуются эти же ZIP и `SHA256SUMS`.
+
+- Push в ветку `ci/**` запускает сборку и тесты без публикации. Архивы доступны в артефакте `images` три дня.
+- Ручной запуск через **Run workflow** по умолчанию только проверяет образы. Для выпуска новой версии выберите `master` и включите `publish`.
+- Проверку выбора версий можно запустить локально командой `bash .github/test-versions.sh`. Нужны Bash и jq.
+
+В публичных репозиториях [GitHub отключает расписание после 60 дней без активности](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Возобновить его можно в **Actions → Astra WSL → Enable workflow**.
